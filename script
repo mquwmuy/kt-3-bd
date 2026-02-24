@@ -1,0 +1,148 @@
+create or replace procedure Structure_Create()
+language plpgsql
+as $$ 
+	begin
+	create table if not exists worker
+		(
+			login_worker  serial  not null constraint PK_worker primary key,
+			password_worker Varchar(50) not null 
+		);
+		create table if not exists client
+		(
+			login_client  serial not null constraint PK_client primary key,
+			password_client Varchar(50) not null,
+			OMS_client Varchar(50) not null,
+			passport_details_client Int not null,
+			contact_phone_client Bigint not null, 
+			address_client Varchar(50) not null,
+			pension_certificate_client Varchar(50), 
+			statusdisability_certificate_client Varchar(50) 
+		);
+create table if not exists credentials
+		(
+			login_credentials  serial not null constraint PK_credentials primary key
+				references worker (login_worker) on update cascade on delete cascade
+				references client (login_client) on update cascade on delete cascade,
+			name_credentials Varchar(50) not null,
+			last_name_credentials Varchar(50) not null,
+			middle_name_credentials Varchar(50)
+		);
+create table if not exists med_products
+		(
+			article_med  serial not null constraint PK_med_products primary key,
+			name_med Varchar(50) not null, 
+			quantity_med Varchar(50) not null,
+			price_med bigint not null 
+		);
+create table if not exists indications_contraindications
+		(
+			article_indications_contraindications serial not null constraint PK_indications_contraindications primary key
+				references med_products (article_med) on update cascade on delete cascade,
+			indications Varchar(254) not null,
+			contraindications Varchar(254) not null
+		);
+create table if not exists background_information
+		(
+			article_back  serial not null constraint PK_background_information primary key
+				references med_products (article_med) on update cascade on delete cascade,
+			country_back Varchar(50) not null,
+			marking_back Varchar(50) not null,
+			manufacturer_back Varchar(50) not null, 
+			strucrute_back Varchar(50) not null,
+			from_whatr_back Varchar(50) not null 
+		);
+		create table if not exists contract
+		(
+			number_contract  serial not null constraint PK_contract primary key,
+			date date not null,
+			provider_contract Varchar(100) not null,
+			legal_address_contract Varchar(100) not null, 
+			OKPO_contract Varchar(50) not null,
+			BIC_contract bigint not null,
+			representative_contract Varchar(50) not null
+		);
+create table if not exists order_
+		(
+			number_order  serial not null constraint PK_order primary key,
+			date_order date not null, 
+			time_order time not null,
+			pharmacist_order Varchar(50) not null, 
+			receipt_number_order bigint not null,
+			discount_order int,
+			number_contract_order serial not null references contract (number_contract)
+		);
+create table if not exists med_product_order
+		(
+			article_med  serial not null constraint PK_med_product_order primary key
+				references med_products (article_med) on update cascade on delete cascade,
+			number_order serial not null references order_ (number_order)
+				references order_ (number_order) on update cascade on delete cascade
+		);
+
+create table if not exists estimate
+		(
+			number_estimate  serial not null constraint PK_estimate primary key,
+			date_estimate date not null,
+			positions_for_delivery_estimate Varchar(50) not null,
+			quantity_estimate Int not null, 
+			cost_estimate bigint not null,
+			status_order_estimate Varchar(50) not null, 
+			number_order bigint not null references order_ (number_order)
+		);
+
+
+		
+	create index if not exists index_login on credentials (login_credentials);
+	create index if not exists index_full_name on credentials (name_credentials, last_name_credentials, middle_name_credentials);
+	create index if not exists index_info_client on client (OMS_client, passport_details_client, contact_phone_client );
+	create index if not exists index_medicament on med_products (article_med, name_med, price_med );
+	create index if not exists index_indications_contraindications on indications_contraindications (article_indications_contraindications, indications, contraindications );
+	create index if not exists index_back_info on background_information (article_back, country_back, marking_back, manufacturer_back, strucrute_back, from_whatr_back );
+	create index if not exists index_estimate_info on estimate (number_estimate, positions_for_delivery_estimate, number_order );
+	create index if not exists index_contract_info on contract (number_contract, OKPO_contract, BIC_contract, representative_contract );
+	create index if not exists index_order_info on order_ (number_order, pharmacist_order, receipt_number_order, number_contract_order );
+
+grant select, insert, update, delete on worker to rl_worker;
+grant select, insert, update on client to rl_worker;
+grant select, insert, update on order_ to rl_worker;
+grant select, insert, update, delete on estimate to rl_worker;
+grant usage, select on sequence worker_login_worker_seq to rl_worker;
+
+grant select, insert, update, delete on order_ to rl_client;
+grant usage, select on sequence client_login_client_seq to rl_client;
+
+grant select, insert, update, delete on med_products to rl_pharmacist;
+grant select, insert, update, delete on indications_contraindications to rl_pharmacist;
+grant select, insert, update on background_information to rl_pharmacist;
+grant select, insert, update, delete on med_product_order to rl_pharmacist;
+
+grant usage, select on sequence med_products_article_med_seq to rl_pharmacist;
+grant usage, select on sequence indications_contraindications_article_indications_contraind_seq to rl_pharmacist;
+grant usage, select on sequence background_information_article_back_seq to rl_pharmacist;
+grant usage, select on sequence med_product_order_article_med_seq to rl_pharmacist;
+
+
+grant select, insert, update, delete on med_products to rl_manufacturer;
+grant select, insert, update, delete on indications_contraindications to rl_manufacturer;
+grant select, insert, update, delete on contract to rl_manufacturer;
+
+grant usage, select on sequence med_product_order_article_med_seq to rl_manufacturer;
+grant usage, select on sequence indications_contraindications_article_indications_contraind_seq to rl_manufacturer;
+grant usage, select on sequence contract_number_contract_seq to rl_manufacturer;
+
+grant select, insert, update, delete on worker to rl_administrator;
+grant select, insert, update, delete on client to rl_administrator;
+grant select, insert, update, delete on med_products to rl_administrator;
+grant select, insert, update, delete on order_ to rl_administrator;
+grant select, insert, update, delete on estimate to rl_administrator;
+
+grant usage, select on sequence worker_login_worker_seq to rl_administrator;
+grant usage, select on sequence client_login_client_seq to rl_administrator;
+grant usage, select on sequence med_product_order_article_med_seq to rl_administrator;
+grant usage, select on sequence order__number_contract_order_seq to rl_administrator;
+grant usage, select on sequence estimate_number_estimate_seq to rl_administrator;
+	end;
+$$;
+
+CALL Structure_Create();
+
